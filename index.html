@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stroke Rehab Reading Tool</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: black;
+  color: white;
+  text-align: center;
+}
+
+#container {
+  padding: 20px;
+}
+
+#progress {
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+
+#letter {
+  font-size: 80px;
+  color: yellow;
+  margin-bottom: 10px;
+}
+
+canvas {
+  border: 2px solid white;
+  background: black;
+  width: 90vw;
+  max-width: 500px;
+  height: 50vh;
+  touch-action: none;
+}
+
+button {
+  margin: 10px;
+  padding: 15px 25px;
+  font-size: 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#nextBtn { background: green; color: white; }
+#clearBtn { background: red; color: white; }
+
+#successScreen {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: green;
+  color: black;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="container">
+  <div id="progress"></div>
+  <div id="letter"></div>
+
+<canvas id="canvas"></canvas><br>
+
+<button id="nextBtn">NEXT</button> <button id="clearBtn">CLEAR</button>
+
+</div>
+
+<div id="successScreen">
+  <h1>GREAT JOB!</h1>
+  <h2 id="finalWord"></h2>
+  <button onclick="nextWord()">NEXT WORD</button>
+</div>
+
+<script>
+const words = ["HELLO", "WATER", "FOOD", "HOME", "LOVE", "YES", "NO"];
+
+let wIdx = Math.floor(Math.random() * words.length);
+let lIdx = 0;
+let drawCount = 0;
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+let drawing = false;
+
+canvas.addEventListener("pointerdown", () => drawing = true);
+canvas.addEventListener("pointerup", () => drawing = false);
+canvas.addEventListener("pointermove", (e) => {
+  if (!drawing) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+
+  ctx.fillStyle = "yellow";
+  ctx.beginPath();
+  ctx.arc(x, y, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawCount++;
+});
+
+function clearCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawGuideLetter(getCurrentLetter());
+  drawCount = 0;
+}
+
+function drawGuideLetter(letter) {
+  ctx.font = `${canvas.height * 0.6}px Arial`;
+  ctx.fillStyle = "rgba(255,255,255,0.1)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(letter, canvas.width / 2, canvas.height / 2);
+}
+
+function getCurrentWord() {
+  return words[wIdx];
+}
+
+function getCurrentLetter() {
+  return getCurrentWord()[lIdx];
+}
+
+function drawUI() {
+  const word = getCurrentWord();
+
+  document.getElementById("progress").innerText =
+    word.substring(0, lIdx) + "_";
+
+  document.getElementById("letter").innerText =
+    getCurrentLetter() || "";
+
+  clearCanvas();
+  speak(getCurrentLetter());
+}
+
+function speak(text) {
+  if (!text) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  speechSynthesis.speak(utter);
+}
+
+function nextLetter() {
+  if (drawCount < 20) {
+    alert("Try tracing the letter first!");
+    return;
+  }
+
+  lIdx++;
+
+  if (lIdx >= getCurrentWord().length) {
+    showSuccess(getCurrentWord());
+    return;
+  }
+
+  drawUI();
+}
+
+function showSuccess(word) {
+  document.getElementById("finalWord").innerText = word;
+  document.getElementById("successScreen").style.display = "flex";
+  speak(word);
+}
+
+function nextWord() {
+  document.getElementById("successScreen").style.display = "none";
+  wIdx = Math.floor(Math.random() * words.length);
+  lIdx = 0;
+  drawUI();
+}
+
+document.getElementById("nextBtn").addEventListener("click", nextLetter);
+document.getElementById("clearBtn").addEventListener("click", clearCanvas);
+
+drawUI();
+</script>
+
+</body>
+</html>
